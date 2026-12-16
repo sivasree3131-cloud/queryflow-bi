@@ -1,0 +1,8 @@
+.env
+*.db
+*.duckdb
+*.sqlite
+*.sqlite3
+__pycache__/
+venv/
+.venv/
