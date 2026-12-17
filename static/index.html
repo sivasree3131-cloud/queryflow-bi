@@ -201,12 +201,13 @@ function draw(el,d,st,compact){
   return;
  }
  const x=r.map(o=>o[d.x]),y=r.map(o=>Number(o[d.y]));
- const c=css('--teal'),pal=[c,'#A67C2E','#2F5D73','#8C4A3E','#567D46','#7A5C8A','#3E7A78','#8F7A4A'];
+ const c=css('--teal'),pal=['#1F6650','#C27828','#2C6B8E','#B5483C','#4C8C4A','#7B5288','#2E857E','#9C6B24','#466B9C','#8C583A'];
+ const barColors=x.map((_,i)=>pal[i%pal.length]);
  const isPie=st.type=='pie'||st.type=='donut';
  const trace=isPie
-  ?{type:'pie',labels:x,values:y,hole:st.type=='donut'?.48:0,marker:{colors:pal},textinfo:'label+percent',hovertemplate:'<b>%{label}</b><br>'+esc(d.y)+': %{value:,.2f}<br>Share: %{percent}<extra></extra>'}
+  ?{type:'pie',labels:x,values:y,hole:st.type=='donut'?.48:0,marker:{colors:pal,line:{color:css('--panel'),width:1.5}},textinfo:'label+percent',hovertemplate:'<b>%{label}</b><br>'+esc(d.y)+': %{value:,.2f}<br>Share: %{percent}<extra></extra>'}
   :{type:st.type=='bar'?'bar':'scatter',x,y,
-    marker:{color:st.type=='bar'?pal.slice(0,Math.max(1,y.length)):c,size:st.type=='line'?8:9},
+    marker:{color:st.type=='bar'?barColors:c,size:st.type=='line'?8:9,line:{color:css('--panel'),width:st.type=='bar'?1:0}},
     mode:st.type=='line'?'lines+markers':'markers',
     line:{color:c,width:3},
     hovertemplate:'<b>%{x}</b><br>'+esc(d.y)+': %{y:,.2f}<extra></extra>'};
