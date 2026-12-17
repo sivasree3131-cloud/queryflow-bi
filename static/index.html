@@ -4,73 +4,90 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
-/* ===== 1. Theme tokens ===== */
-:root{--paper:#EDF1F4;--panel:#fff;--side:#0E2A3B;--side2:#143A50;--teal:#177A7B;--amber:#E8A33D;--line:#D5DDE3;--text:#17232B;--muted:#5B6B76;--bad:#B3392F;--code:#F6F8FA}
-[data-theme=dark]{--paper:#0B141B;--panel:#12212B;--side:#08121A;--side2:#10222E;--teal:#3CB8B9;--line:#25394A;--text:#E4EDF2;--muted:#8FA8B7;--bad:#F07468;--code:#0D1A23}
+/* ===== 1. Theme tokens (Botanical Moss & Burnished Brass) ===== */
+:root{--paper:#F3F1EC;--panel:#FCFBF8;--side:#19241F;--side2:#22312A;--teal:#1F6650;--amber:#A67C2E;--line:#DCD8CE;--text:#18201C;--muted:#5A6660;--bad:#A8322D;--code:#EAE6DC}
+[data-theme=dark]{--paper:#101412;--panel:#181E1B;--side:#0B0F0D;--side2:#1E2622;--teal:#4FA88B;--amber:#D4A64A;--line:#2B3530;--text:#E8EEEA;--muted:#96A49D;--bad:#E26B64;--code:#131815}
 *{box-sizing:border-box}body{margin:0;font:15px/1.55 Manrope,system-ui,sans-serif;background:var(--paper);color:var(--text)}
-button{font:inherit;cursor:pointer}
+button{font:inherit;cursor:pointer;transition:opacity .15s,border-color .15s,background .15s}
+button:disabled{opacity:.55;cursor:not-allowed}
 /* ===== 2. Layout ===== */
 .app{display:grid;grid-template-columns:350px 1fr;min-height:100vh}
-aside{background:var(--side);color:#DCE7EE;padding:22px 18px;position:sticky;top:0;height:100vh;overflow:auto}
-main{padding:20px 32px 140px;max-width:1120px}
+aside{background:var(--side);color:#E3EAE6;padding:22px 18px;position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid #ffffff12}
+main{padding:22px 32px 150px;max-width:1120px;width:100%}
 .top{display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:800;font-size:22px;color:#fff}.logo i{font-style:normal;color:var(--amber)}
-.icon{background:#ffffff18;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:13px}
-aside h3{font-size:13px;color:#8FA8B7;margin:22px 0 8px}
-.drop{border:1.5px dashed #3E6277;border-radius:10px;padding:16px;text-align:center;cursor:pointer;color:#B9CDD9}.drop:hover,.drop.on{border-color:var(--amber);color:#fff}
-.btn{border:0;border-radius:8px;padding:9px 12px;font-weight:700;background:var(--amber);color:#2A1C05;width:100%;margin-top:8px}
-.btn.ghost{background:transparent;color:#B9CDD9;border:1px solid #3E6277}
-.tcard{background:var(--side2);border-radius:10px;padding:12px;margin-bottom:10px}
-.stats{display:flex;gap:6px;margin:8px 0;font-size:12px}.stats span{background:#ffffff12;border-radius:6px;padding:3px 7px}
-.bad{color:var(--amber)}
-details summary{cursor:pointer;color:#A9C0CE;font-size:13px}
-.pt{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}.pt td,.pt th{padding:3px 4px;border-bottom:1px solid #ffffff15;text-align:left;word-break:break-word}
-.mini{height:5px;background:#ffffff1f;border-radius:3px;min-width:34px}.mini b{display:block;height:5px;border-radius:3px;background:var(--amber)}
-.hist{background:var(--side2);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
-.hist small{display:flex;justify-content:space-between;color:#8FA8B7;margin-top:2px}.hist b{font-weight:600}
-.hist .pin{background:none;border:0;color:var(--amber);padding:0}
+.logo{font-weight:800;font-size:22px;color:#fff;letter-spacing:-.02em}.logo i{font-style:normal;color:var(--amber)}
+.icon{background:#ffffff14;color:#fff;border:1px solid #ffffff1c;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
+.icon:hover{border-color:#ffffff40}
+aside h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#96A49D;margin:22px 0 8px}
+.drop{border:1.5px dashed #44594F;border-radius:10px;padding:16px;text-align:center;cursor:pointer;color:#C4D0CA}.drop:hover,.drop.on{border-color:var(--amber);color:#fff;background:#ffffff08}
+.btn{border:0;border-radius:8px;padding:9px 12px;font-weight:700;background:var(--amber);color:#141916;width:100%;margin-top:8px}
+.btn.ghost{background:transparent;color:#C4D0CA;border:1px solid #44594F}
+.btn.ghost:hover{border-color:#96A49D;color:#fff}
+.btn.sm{background:#ffffff12;color:#E3EAE6;border:1px solid #ffffff20;padding:6px 10px;font-size:12px;margin-top:6px}
+.tcard{background:var(--side2);border-radius:10px;padding:12px;margin-bottom:10px;border:1px solid #ffffff12}
+.tacts{display:flex;gap:6px;align-items:center;margin-top:8px}.tacts .btn{margin-top:0}
+.tacts select{background:var(--side);color:#E3EAE6;border:1px solid #ffffff20;border-radius:8px;padding:8px 8px;font-size:12px;font-weight:600}
+.stats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;font-size:12px}.stats span{background:#ffffff10;border-radius:6px;padding:3px 7px}
+.bad{color:#E4B55A}
+details summary{cursor:pointer;color:#B5C3BC;font-size:13px;user-select:none}
+.pt{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}.pt td,.pt th{padding:4px 4px;border-bottom:1px solid #ffffff14;text-align:left;word-break:break-word}
+.mini{height:5px;background:#ffffff1c;border-radius:3px;min-width:34px;margin-top:2px}.mini b{display:block;height:5px;border-radius:3px;background:var(--amber)}
+.hist{background:var(--side2);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer;border:1px solid transparent}
+.hist:hover{border-color:#ffffff26}
+.hist small{display:flex;justify-content:space-between;color:#96A49D;margin-top:3px}.hist b{font-weight:600;display:block;line-height:1.35}
+.hist .pin{background:none;border:0;color:#E4B55A;padding:0;font-weight:700}
 /* ===== 3. Main ===== */
-.tabs{display:flex;gap:6px;margin-bottom:16px}.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 16px;border-radius:8px;font-weight:700}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 16px;border-radius:8px;font-weight:700}
 .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.chips button{font-size:13px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:6px 12px}.chips button:hover{border-color:var(--teal);color:var(--teal)}
-.empty{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:32px}.empty h1{margin:0 0 6px;font-size:26px}.empty p{margin:0;color:var(--muted)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden}
-.q{background:var(--side);color:#fff;padding:13px 20px;font-weight:700;display:flex;justify-content:space-between;gap:10px}
-.body{padding:18px 20px}.sum{font-size:16px;margin:0 0 10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.chips button{font-size:13px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:6px 12px;text-align:left}.chips button:hover{border-color:var(--teal);color:var(--teal)}
+.empty{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:32px}.empty h1{margin:0 0 6px;font-size:26px;line-height:1.25;letter-spacing:-.02em}.empty p{margin:0;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden;box-shadow:0 2px 10px #00000007}
+.q{background:var(--side);color:#fff;padding:13px 20px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qacts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.qtag{font-size:11px;font-weight:700;background:#ffffff1a;color:#E3EAE6;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.body{padding:18px 20px}.sum{font-size:16px;margin:0 0 10px;line-height:1.6}
 .meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-bottom:10px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .tools button,.tools select,.tools input,.act button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px;padding:4px 10px;font-size:13px;font-weight:600}
-.tools button.on{background:var(--teal);color:#fff;border-color:var(--teal)}.tools input{width:62px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.kpi{border:1px solid var(--line);border-radius:10px;padding:12px}.kpi small{color:var(--muted)}.kpi div{font-size:24px;font-weight:800;color:var(--teal)}
+.tools button:hover,.act button:hover{border-color:var(--teal)}
+.tools button.on{background:var(--teal);color:#fff;border-color:var(--teal)}.tools input{width:64px}
+.ch{min-height:310px;width:100%}
+.ch.compact{min-height:245px}
+.ch.none{min-height:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}.kpi{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--code)}.kpi small{color:var(--muted)}.kpi div{font-size:22px;font-weight:800;color:var(--teal);margin-top:2px}
 pre{background:var(--code);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:8px;padding:12px;margin:0;overflow:auto;font:13px/1.55 'JetBrains Mono',monospace;white-space:pre-wrap}
-.row{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-weight:700;gap:8px;flex-wrap:wrap}
 .act{display:flex;gap:6px;flex-wrap:wrap}.act button.pri{background:var(--teal);color:#fff;border-color:var(--teal)}
 ol.ex{margin:8px 0 0;padding-left:20px;color:var(--text)}
 .tw{overflow:auto;max-height:280px;border:1px solid var(--line);border-radius:8px}
 table.r{border-collapse:collapse;width:100%;font-size:13px}.r th,.r td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}.r th{position:sticky;top:0;background:var(--code)}
+.dbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.dbar button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}.grid .card{margin:0}
+.wfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.wfoot button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:600}
 .sk{height:14px;border-radius:6px;margin:10px 0;background:linear-gradient(90deg,var(--line) 25%,var(--paper) 50%,var(--line) 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
-#banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;background:var(--bad);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw}
-.bar{position:fixed;left:350px;right:0;bottom:0;background:linear-gradient(transparent,var(--paper) 30%);padding:28px 32px 18px}
-.bar form{max-width:1056px;display:flex;gap:10px}.bar label{align-self:center;font-size:13px;color:var(--muted);white-space:nowrap}
-.bar input[type=text]{flex:1;font:inherit;padding:14px 16px;border:1.5px solid var(--line);border-radius:10px;outline:none;background:var(--panel);color:var(--text)}
-.bar input[type=text]:focus{border-color:var(--teal)}.bar .go{border:0;border-radius:10px;padding:0 24px;background:var(--teal);color:#fff;font-weight:800}
-@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto}.bar{left:0;padding:22px 14px 14px}main{padding:16px 14px 150px}.grid{grid-template-columns:1fr}}
-@media print{aside,.bar,.tabs{display:none}}
+#banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;background:var(--bad);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw;box-shadow:0 6px 20px #0003}
+.bar{position:fixed;left:350px;right:0;bottom:0;background:linear-gradient(transparent,var(--paper) 32%);padding:28px 32px 18px;z-index:5}
+.bar form{max-width:1056px;display:flex;gap:10px;align-items:center}.bar label{align-self:center;font-size:13px;color:var(--muted);white-space:nowrap;user-select:none}
+.bar input[type=text]{flex:1;font:inherit;padding:13px 16px;border:1.5px solid var(--line);border-radius:10px;outline:none;background:var(--panel);color:var(--text);min-width:0}
+.bar input[type=text]:focus{border-color:var(--teal)}.bar .go{border:0;border-radius:10px;padding:13px 24px;background:var(--teal);color:#fff;font-weight:800}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid #ffffff14}.bar{left:0;padding:22px 14px 14px}main{padding:16px 14px 150px}.grid{grid-template-columns:1fr}.bar form{flex-wrap:wrap}.bar input[type=text]{flex:1 1 100%}}
+@media print{aside,.bar,.tabs,.dbar,.qacts,.wfoot{display:none!important}main{padding:0;max-width:none}.grid{grid-template-columns:1fr 1fr;gap:12px}}
 /* ===== Auth, roles, modals ===== */
 .tabs{align-items:center}.sp{flex:1}
 .badge{font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
 .badge b{margin-left:6px;text-transform:uppercase;font-size:11px;color:#fff;background:var(--teal);border-radius:5px;padding:2px 6px}
 .modal{position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center;padding:16px}
-.mbox{background:var(--panel);border-radius:16px;padding:28px;width:min(400px,100%);display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}.mbox.wide{width:min(720px,100%)}
+.mbox{background:var(--panel);border-radius:16px;padding:28px;width:min(400px,100%);display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto;border:1px solid var(--line)}.mbox.wide{width:min(780px,100%)}
 .mbox input{font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--text)}
 .mbox select{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px;padding:4px 8px;font:inherit}
-.logo2{font-weight:800;font-size:24px}.logo2 i{font-style:normal;color:var(--amber)}.mut{color:var(--muted);margin:0 0 6px}
-.pbtn,.gbtn{border:0;border-radius:10px;padding:12px;font-weight:800}.pbtn{background:var(--teal);color:#fff}.gbtn{background:var(--amber);color:#2A1C05}
+.logo2{font-weight:800;font-size:24px;letter-spacing:-.02em}.logo2 i{font-style:normal;color:var(--amber)}.mut{color:var(--muted);margin:0 0 6px}
+.pbtn,.gbtn{border:0;border-radius:10px;padding:12px;font-weight:800}.pbtn{background:var(--teal);color:#fff}.gbtn{background:var(--amber);color:#141916}
 .lnk{background:none;border:0;color:var(--teal);font-weight:700}.or{text-align:center;color:var(--muted);font-size:13px}.lmsg{color:var(--bad);font-size:13px;min-height:18px}
 .mhead{display:flex;justify-content:space-between;align-items:center}
 #lgoogle{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--line);border-radius:10px;padding:11px;font-weight:800;background:#fff;color:#1f1f1f}
-body.viewer #drop,body.viewer #demo,body.viewer #reset,body.viewer [data-clean]{display:none}
+body.viewer #drop,body.viewer #demo,body.viewer #reset,body.viewer [data-clean],body.viewer [data-mode]{display:none}
 </style></head><body>
 <div id="banner"></div>
 <div id="login" class="modal" style="display:none"><div class="mbox">
@@ -80,11 +97,17 @@ body.viewer #drop,body.viewer #demo,body.viewer #reset,body.viewer [data-clean]{
  <div id="lmsg" class="lmsg"></div>
  <button class="pbtn" id="lgo">Log in</button><button class="lnk" id="lsw">New here? Create an account</button>
  <div class="or">or</div>
- <button id="lgoogle"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+ <button id="lgoogle"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
  <button class="gbtn" id="lguest">Continue as Demo Guest</button></div></div>
 <div id="admin" class="modal" style="display:none"><div class="mbox wide">
  <div class="mhead"><b>Admin panel</b><button class="lnk" id="aclose">Close</button></div>
- <div class="kpis" id="astats"></div><div class="tw"><table class="r" id="atbl"></table></div></div></div>
+ <div class="kpis" id="astats"></div>
+ <input id="asearch" type="search" placeholder="Filter users by email or role..." style="padding:9px 12px;font-size:13px">
+ <div class="tw"><table class="r" id="atbl"></table></div></div></div>
+<div id="prevmodal" class="modal" style="display:none"><div class="mbox wide">
+ <div class="mhead"><b id="prevtitle">Data Preview</b><button class="lnk" id="prevclose">Close</button></div>
+ <div id="prevmeta" class="mut"></div>
+ <div class="tw" style="max-height:420px"><table class="r" id="prevtbl"></table></div></div></div>
 <div class="app">
 <aside>
   <div class="top"><div class="logo">Query<i>Flow</i> BI</div><button class="icon" id="theme">Dark</button></div>
@@ -93,59 +116,118 @@ body.viewer #drop,body.viewer #demo,body.viewer #reset,body.viewer [data-clean]{
   <input type="file" id="file" accept=".csv,.xlsx,.xls" multiple hidden>
   <button class="btn" id="demo">Load demo e-commerce data</button>
   <button class="btn ghost" id="reset">Clear all data</button>
-  <h3>Data health</h3><div id="tables"><small style="color:#8FA8B7">No tables yet.</small></div>
-  <h3>Query history</h3><div id="hist"><small style="color:#8FA8B7">Your questions will show here.</small></div>
+  <h3>Data health</h3><div id="tables"><small style="color:#96A49D">No tables yet.</small></div>
+  <h3>Query history</h3><div id="hist"><small style="color:#96A49D">Your questions will show here.</small></div>
   <div id="key" class="bad" style="margin-top:14px;font-size:13px"></div>
 </aside>
 <main>
-  <div class="tabs"><button id="t1" class="on">Analysis</button><button id="t2">Dashboard (0)</button><span class="sp"></span><span id="who" class="badge" hidden></span><button id="adminbtn" hidden>Admin</button><button id="logout" hidden>Log out</button></div>
+  <div class="tabs"><button id="t1" class="on">Analysis</button><button id="t2">Dashboard (0)</button><span class="sp"></span><button id="clrthread" class="icon" style="color:var(--text);border:1px solid var(--line)">Clear chat</button><span id="who" class="badge" hidden></span><button id="adminbtn" hidden>Admin</button><button id="logout" hidden>Log out</button></div>
   <div id="v1"><div class="chips" id="chips"></div><div id="thread"><div class="empty"><h1>Ask a question. Get the number, the chart and the SQL.</h1><p>Every answer comes from a real SQL query on your data, so numbers are not guessed.</p></div></div></div>
-  <div id="v2" hidden><div class="grid" id="pins"></div></div>
+  <div id="v2" hidden><div id="dbar" class="dbar"></div><div class="grid" id="pins"></div></div>
 </main></div>
 <div class="bar"><form id="f"><label><input type="checkbox" id="fu" checked> Follow-up</label><input type="text" id="q" placeholder="Ask about your data, or follow up: 'Filter that to delivered orders'" autocomplete="off"><button class="go" id="go">Ask</button></form></div>
 <script>
 /* ===== 1. Helpers & state ===== */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const S={hist:[],pins:[],last:null};
+const S={hist:[],pins:[],last:null,turns:[],adminUsers:[]};
 const fmt=v=>typeof v=='number'?v.toLocaleString(undefined,{maximumFractionDigits:2}):esc(v);
 function banner(m,ok){const b=$('#banner');b.style.background=ok?css('--teal'):css('--bad');b.textContent=m;b.style.display='block';clearTimeout(b.t);b.t=setTimeout(()=>b.style.display='none',6000)}
 async function api(u,o={}){let r;const h={...(o.headers||{})},tk=localStorage.getItem('qf_token');if(tk)h.Authorization='Bearer '+tk;
  try{r=await fetch(u,{...o,headers:h})}catch{throw new Error('Cannot reach the server. Is the app still running?')}
  const d=await r.json().catch(()=>({}));if(r.status==401)showLogin();if(!r.ok)throw new Error(d.detail||'Something went wrong. Please try again.');return d}
 $('#theme').onclick=()=>{const d=document.documentElement.dataset.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=d;$('#theme').textContent=d=='dark'?'Light':'Dark';document.querySelectorAll('.ch').forEach(e=>e._redraw&&e._redraw())};
-$('#t1').onclick=$('#t2').onclick=e=>{const a=e.target.id=='t1';$('#t1').classList.toggle('on',a);$('#t2').classList.toggle('on',!a);$('#v1').hidden=!a;$('#v2').hidden=a;$('.bar').style.display=a?'':'none';if(!a)renderPins()};
+function switchTab(toAnalysis){
+ $('#t1').classList.toggle('on',toAnalysis);$('#t2').classList.toggle('on',!toAnalysis);
+ $('#v1').hidden=!toAnalysis;$('#v2').hidden=toAnalysis;$('.bar').style.display=toAnalysis?'':'none';
+ if(!toAnalysis){renderPins();setTimeout(()=>document.querySelectorAll('#pins .ch').forEach(e=>e.data&&Plotly.Plots.resize(e)),40)}
+}
+$('#t1').onclick=()=>switchTab(true);
+$('#t2').onclick=()=>switchTab(false);
+$('#clrthread').onclick=()=>{S.last=null;S.turns=[];$('#thread').innerHTML='<div class="empty"><h1>Ask a question. Get the number, the chart and the SQL.</h1><p>Every answer comes from a real SQL query on your data, so numbers are not guessed.</p></div>'};
+window.addEventListener('keydown',e=>{if(e.key=='Escape'){$('#prevmodal').style.display='none';$('#admin').style.display='none'}});
 
-/* ===== 2. Data panel: health profile + auto-clean ===== */
-function renderTables(t){const el=$('#tables');if(!t.length){el.innerHTML='<small style="color:#8FA8B7">No tables yet.</small>';return}
+/* ===== 2. Data panel: health profile + preview + cleaning ===== */
+async function openPreview(tname){
+ try{
+  const p=await api(`/api/preview/${encodeURIComponent(tname)}?limit=25`);
+  $('#prevtitle').textContent=`Preview: ${p.table}`;
+  $('#prevmeta').textContent=`Showing ${p.returned_rows} of ${p.total_rows.toLocaleString()} rows · ${p.columns.length} columns`;
+  $('#prevtbl').innerHTML='<thead><tr>'+p.columns.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr></thead><tbody>'+
+   p.rows.map(r=>'<tr>'+p.columns.map(c=>`<td>${fmt(r[c])}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  $('#prevmodal').style.display='flex';
+ }catch(e){banner(e.message)}
+}
+$('#prevclose').onclick=()=>$('#prevmodal').style.display='none';
+
+function renderTables(t){const el=$('#tables');if(!t.length){el.innerHTML='<small style="color:#96A49D">No tables yet.</small>';return}
  el.innerHTML=t.map(x=>{const miss=x.columns.reduce((a,c)=>a+c.null_pct,0)/x.columns.length;
-  return `<div class="tcard"><b>${esc(x.name)}</b><div class="stats"><span>${x.rows} rows</span><span class="${x.duplicates?'bad':''}">${x.duplicates} duplicates</span><span class="${miss>0?'bad':''}">${miss.toFixed(1)}% missing</span></div>
+  return `<div class="tcard"><b>${esc(x.name)}</b><div class="stats"><span>${x.rows} rows</span><span>${x.column_count??x.columns.length} cols</span><span class="${x.duplicates?'bad':''}">${x.duplicates} duplicates</span><span class="${miss>0?'bad':''}">${miss.toFixed(1)}% missing</span></div>
   <details><summary>Column profile</summary><table class="pt"><tr><th>Column</th><th>Missing</th><th>Min / Max</th><th>Mean / Median</th><th>Distinct</th></tr>${x.columns.map(c=>`<tr><td>${esc(c.name)}<br><small>${esc(c.type)}</small></td><td>${c.null_pct}%<div class="mini"><b style="width:${Math.min(100,c.null_pct)}%"></b></div></td><td>${esc((c.min??'-').toString().slice(0,10))}<br>${esc((c.max??'-').toString().slice(0,10))}</td><td>${c.mean==null?'-':fmt(c.mean)}<br>${c.median==null?'-':fmt(c.median)}</td><td>${c.distinct}</td></tr>`).join('')}</table></details>
-  <button class="btn" data-clean="${esc(x.name)}">Auto-Clean Data</button></div>`}).join('');
- el.querySelectorAll('[data-clean]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:b.dataset.clean})});renderTables(r.tables);banner('Cleaned: '+r.log.join('; '));$('#banner').style.background=css('--teal')}catch(e){banner(e.message)}})}
-async function afterLoad(t){renderTables(t);loadSuggestions()}
+  <button class="btn sm" data-prev="${esc(x.name)}">Preview rows</button>
+  <div class="tacts"><select data-mode="${esc(x.name)}"><option value="auto">Auto-Clean</option><option value="trim">Trim spaces</option><option value="dedupe">Remove dupes</option><option value="drop_nulls">Drop nulls</option><option value="fill_zero">Fill missing (0)</option></select><button class="btn" data-clean="${esc(x.name)}">Clean</button></div></div>`}).join('');
+ el.querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>openPreview(b.dataset.prev));
+ el.querySelectorAll('[data-clean]').forEach(b=>b.onclick=async()=>{
+  const tname=b.dataset.clean;
+  const mode=el.querySelector(`[data-mode="${CSS.escape(tname)}"]`)?.value||'auto';
+  b.disabled=true;
+  try{const r=await api('/api/clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:tname,mode})});renderTables(r.tables);banner(`Cleaned (${r.before_rows} → ${r.after_rows} rows): `+r.log.join('; '),1)}catch(e){banner(e.message)}
+  b.disabled=false;
+ })}
+async function afterLoad(t){const list=Array.isArray(t)?t:(t.tables||[]);renderTables(list);if(list.length)loadSuggestions();else $('#chips').innerHTML=''}
 async function loadSuggestions(){$('#chips').innerHTML='';try{const r=await api('/api/suggest',{method:'POST'});$('#chips').innerHTML=r.questions.map(q=>`<button>${esc(q)}</button>`).join('')}catch(e){if(!/key/i.test(e.message))banner(e.message)}}
 $('#chips').onclick=e=>{if(e.target.tagName=='BUTTON'){$('#q').value=e.target.textContent;$('#f').requestSubmit()}};
-async function upload(files){const fd=new FormData();[...files].forEach(f=>fd.append('files',f));try{afterLoad(await api('/api/upload',{method:'POST',body:fd}))}catch(e){banner(e.message)}}
+async function upload(files){if(!files?.length)return;const fd=new FormData();[...files].forEach(f=>fd.append('files',f));
+ try{const r=await api('/api/upload',{method:'POST',body:fd});await afterLoad(r);if(r.uploaded?.length)banner('Loaded: '+r.uploaded.join(', '),1)}catch(e){banner(e.message)}}
 $('#drop').onclick=()=>$('#file').click();$('#file').onchange=e=>upload(e.target.files);
 $('#drop').ondragover=e=>{e.preventDefault();$('#drop').classList.add('on')};$('#drop').ondragleave=()=>$('#drop').classList.remove('on');$('#drop').ondrop=e=>{e.preventDefault();$('#drop').classList.remove('on');upload(e.dataTransfer.files)};
-$('#demo').onclick=async()=>{try{afterLoad(await api('/api/demo',{method:'POST'}))}catch(e){banner(e.message)}};
-$('#reset').onclick=async()=>{renderTables(await api('/api/reset',{method:'POST'}));$('#chips').innerHTML='';S.last=null};
+$('#demo').onclick=async()=>{const b=$('#demo');b.disabled=true;try{afterLoad(await api('/api/demo',{method:'POST'}))}catch(e){banner(e.message)}b.disabled=false};
+$('#reset').onclick=async()=>{const b=$('#reset');b.disabled=true;try{renderTables(await api('/api/reset',{method:'POST'}));$('#chips').innerHTML='';S.last=null;S.turns=[]}catch(e){banner(e.message)}b.disabled=false};
 
 /* ===== 3. Charts: 6 views, sort, top-N, PNG ===== */
-function shape(d,st){let r=[...d.rows];if(st.sort!='none'&&d.y)r.sort((a,b)=>st.sort=='asc'?a[d.y]-b[d.y]:b[d.y]-a[d.y]);return st.n>0?r.slice(0,st.n):r}
-function draw(el,d,st){const r=shape(d,st);el._redraw=()=>draw(el,d,st);
- if(st.type=='table'||!d.y){el.innerHTML='';return}
- if(st.type=='kpi'){const v=r.map(o=>o[d.y]).filter(Number.isFinite);const k=r.length==1?d.columns.filter(c=>typeof r[0][c]=='number').map(c=>[c,r[0][c]]):[['Total',v.reduce((a,b)=>a+b,0)],['Average',v.reduce((a,b)=>a+b,0)/v.length],['Highest',Math.max(...v)],['Lowest',Math.min(...v)]];
-  el.innerHTML='<div class="kpis">'+k.map(([n,x])=>`<div class="kpi"><small>${esc(n)}</small><div>${fmt(x)}</div></div>`).join('')+'</div>';return}
- const x=r.map(o=>o[d.x]),y=r.map(o=>o[d.y]),c=css('--teal'),pal=[c,'#E8A33D','#6C8EBF','#C46A6A','#7FB069','#9B7FD1','#5CC8C8','#D6A2AD'];
- let t=st.type=='pie'||st.type=='donut'?{type:'pie',labels:x,values:y,hole:st.type=='donut'?.5:0,marker:{colors:pal}}:{type:st.type=='bar'?'bar':'scatter',x,y,marker:{color:c},mode:st.type=='line'?'lines+markers':'markers',line:{color:c,width:3}};
- Plotly.newPlot(el,[t],{title:{text:d.title,font:{family:'Manrope',size:16}},margin:{t:44,l:56,r:16,b:56},font:{family:'Manrope',color:css('--text')},xaxis:{title:d.x,gridcolor:css('--line')},yaxis:{title:d.y,gridcolor:css('--line')},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)'},{displayModeBar:false,responsive:true})}
+function shape(d,st){let r=[...d.rows];if(st.sort!='none'&&d.y)r.sort((a,b)=>st.sort=='asc'?Number(a[d.y])-Number(b[d.y]):Number(b[d.y])-Number(a[d.y]));return st.n>0?r.slice(0,st.n):r}
+function draw(el,d,st,compact){
+ const r=shape(d,st);
+ el._redraw=()=>draw(el,d,st,compact);
+ const noPlot=st.type=='table'||!d.y;
+ el.classList.toggle('compact',!!compact&&!noPlot&&st.type!='kpi');
+ el.classList.toggle('none',noPlot||st.type=='kpi');
+ if(noPlot){Plotly.purge(el);el.innerHTML='';return}
+ if(st.type=='kpi'){
+  Plotly.purge(el);
+  const v=r.map(o=>Number(o[d.y])).filter(Number.isFinite);
+  const k=r.length==1?d.columns.filter(c=>typeof r[0][c]=='number').map(c=>[c,r[0][c]]):[['Total',v.reduce((a,b)=>a+b,0)],['Average',v.length?v.reduce((a,b)=>a+b,0)/v.length:0],['Highest',v.length?Math.max(...v):0],['Lowest',v.length?Math.min(...v):0]];
+  el.innerHTML='<div class="kpis">'+k.map(([n,x])=>`<div class="kpi"><small>${esc(n)}</small><div>${fmt(x)}</div></div>`).join('')+'</div>';
+  return;
+ }
+ const x=r.map(o=>o[d.x]),y=r.map(o=>Number(o[d.y]));
+ const c=css('--teal'),pal=[c,'#A67C2E','#2F5D73','#8C4A3E','#567D46','#7A5C8A','#3E7A78','#8F7A4A'];
+ const isPie=st.type=='pie'||st.type=='donut';
+ const trace=isPie
+  ?{type:'pie',labels:x,values:y,hole:st.type=='donut'?.48:0,marker:{colors:pal},textinfo:'label+percent',hovertemplate:'<b>%{label}</b><br>'+esc(d.y)+': %{value:,.2f}<br>Share: %{percent}<extra></extra>'}
+  :{type:st.type=='bar'?'bar':'scatter',x,y,
+    marker:{color:st.type=='bar'?pal.slice(0,Math.max(1,y.length)):c,size:st.type=='line'?8:9},
+    mode:st.type=='line'?'lines+markers':'markers',
+    line:{color:c,width:3},
+    hovertemplate:'<b>%{x}</b><br>'+esc(d.y)+': %{y:,.2f}<extra></extra>'};
+ const h=compact?245:320;
+ Plotly.newPlot(el,[trace],{
+  height:h,
+  title:{text:d.title,font:{family:'Manrope',size:compact?14:16}},
+  margin:{t:42,l:56,r:18,b:54},
+  font:{family:'Manrope',color:css('--text')},
+  xaxis:{title:{text:d.x,standoff:8},gridcolor:css('--line'),automargin:true},
+  yaxis:{title:{text:d.y,standoff:8},gridcolor:css('--line'),automargin:true},
+  paper_bgcolor:'rgba(0,0,0,0)',
+  plot_bgcolor:'rgba(0,0,0,0)',
+  showlegend:isPie&&x.length<=6
+ },{displayModeBar:false,responsive:true});
+}
 const TYPES=[['bar','Bar'],['line','Line'],['pie','Pie'],['donut','Donut'],['scatter','Scatter'],['kpi','KPI'],['table','Table only']];
 
 /* ===== 4. Result card (chart toggle, explain SQL, report) ===== */
-function mount(host,d,inPin){const st=inPin||{type:d.chart,sort:'none',n:0};
- host.innerHTML=`<div class="q"><span>${esc(d.question)}</span></div><div class="body"><p class="sum">${esc(d.summary)}</p>
+function mount(host,d,inPin,isFollowUp){const st=inPin||{type:d.chart,sort:'none',n:0};
+ host.innerHTML=`<div class="q"><span>${esc(d.question)}</span>${isFollowUp?'<span class="qtag">Follow-up</span>':''}</div><div class="body"><p class="sum">${esc(d.summary)}</p>
  <div class="meta"><span>${d.latency}s${d.cached?' (cached)':''}</span><span>${d.attempts} SQL attempt${d.attempts>1?'s':''}</span><span>${d.rows.length} rows</span></div>
  <div class="tools">${TYPES.map(([k,n])=>`<button data-t="${k}" class="${k==st.type?'on':''}">${n}</button>`).join('')}
  <select class="so"><option value="none">No sort</option><option value="desc">Sort high to low</option><option value="asc">Sort low to high</option></select>Top <input class="tn" type="number" min="0" placeholder="all"><button class="png">Download PNG</button></div>
@@ -154,11 +236,12 @@ function mount(host,d,inPin){const st=inPin||{type:d.chart,sort:'none',n:0};
  <div class="row">Result table<span class="act"><button class="csv">Export CSV</button></span></div>
  <div class="tw"><table class="r"><thead><tr>${d.columns.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.slice(0,200).map(r=>`<tr>${d.columns.map(h=>`<td>${fmt(r[h])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <div class="row">Share<span class="act"><button class="pri pin">Pin to Dashboard</button><button class="md">Report (.md)</button><button class="pdf">Report (PDF)</button></span></div></div>`;
- const ch=host.querySelector('.ch'),g=s=>host.querySelector(s),rd=()=>draw(ch,d,st);rd();
+ const ch=host.querySelector('.ch'),g=s=>host.querySelector(s),rd=()=>draw(ch,d,st,false);
+ g('.so').value=st.sort||'none';g('.tn').value=st.n>0?st.n:'';rd();
  host.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{st.type=b.dataset.t;host.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x==b));rd()});
  g('.so').onchange=e=>{st.sort=e.target.value;rd()};g('.tn').oninput=e=>{st.n=+e.target.value||0;rd()};
  g('.png').onclick=()=>ch.data?Plotly.downloadImage(ch,{format:'png',filename:'queryflow_chart',width:1000,height:520}):banner('Pick Bar, Line, Pie, Donut or Scatter to download a PNG.');
- g('.cp').onclick=()=>navigator.clipboard.writeText(d.sql);
+ g('.cp').onclick=async()=>{try{await navigator.clipboard.writeText(d.sql);banner('SQL copied to clipboard',1)}catch{banner('Could not copy SQL')}}
  g('.csv').onclick=()=>save('queryflow_result.csv',csv(d),'text/csv');
  g('.ex').onclick=async()=>{const e=g('.exp');if(e.innerHTML){e.innerHTML='';return}e.innerHTML='<div class="sk"></div><div class="sk"></div>';
   try{const r=await api('/api/explain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sql:d.sql,question:d.question})});e.innerHTML='<ol class="ex">'+r.steps.map(s=>`<li>${esc(s.replace(/^\d+[.)]\s*/,''))}</li>`).join('')+'</ol>'}catch(x){e.innerHTML='';banner(x.message)}};
@@ -170,20 +253,40 @@ const save=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObject
 /* Executive report: question + takeaway + chart snapshot + SQL + result table */
 async function report(d,ch,kind){const img=ch.data?await Plotly.toImage(ch,{format:'png',width:900,height:450}):'';const top=d.rows.slice(0,25),date=new Date().toLocaleString();
  if(kind=='md')return `# Executive Report\n\n_Generated by QueryFlow BI on ${date}_\n\n## Question\n${d.question}\n\n## Business takeaway\n${d.summary}\n\n${img?`## Chart\n![chart](${img})\n\n`:''}## SQL used\n\`\`\`sql\n${d.sql}\n\`\`\`\n\n## Result (first ${top.length} rows)\n| ${d.columns.join(' | ')} |\n|${d.columns.map(()=>'---').join('|')}|\n${top.map(r=>'| '+d.columns.map(c=>r[c]??'').join(' | ')+' |').join('\n')}\n`;
- return `<html><head><title>Executive Report</title><style>body{font:14px Manrope,Arial;max-width:820px;margin:30px auto;color:#17232B}h1{color:#177A7B}pre{background:#F6F8FA;border-left:4px solid #E8A33D;padding:10px;white-space:pre-wrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #D5DDE3;padding:5px}img{width:100%}</style></head><body><h1>Executive Report</h1><small>QueryFlow BI, ${date}</small><h2>Question</h2><p>${esc(d.question)}</p><h2>Business takeaway</h2><p>${esc(d.summary)}</p>${img?`<h2>Chart</h2><img src="${img}">`:''}<h2>SQL used</h2><pre>${esc(d.sql)}</pre><h2>Result (first ${top.length} rows)</h2><table><tr>${d.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${top.map(r=>`<tr>${d.columns.map(c=>`<td>${fmt(r[c])}</td>`).join('')}</tr>`).join('')}</table></body></html>`}
+ return `<html><head><title>Executive Report</title><style>body{font:14px Manrope,Arial;max-width:820px;margin:30px auto;color:#18201C}h1{color:#1F6650}pre{background:#EAE6DC;border-left:4px solid #A67C2E;padding:10px;white-space:pre-wrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #DCD8CE;padding:5px}img{width:100%}</style></head><body><h1>Executive Report</h1><small>QueryFlow BI, ${date}</small><h2>Question</h2><p>${esc(d.question)}</p><h2>Business takeaway</h2><p>${esc(d.summary)}</p>${img?`<h2>Chart</h2><img src="${img}">`:''}<h2>SQL used</h2><pre>${esc(d.sql)}</pre><h2>Result (first ${top.length} rows)</h2><table><tr>${d.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${top.map(r=>`<tr>${d.columns.map(c=>`<td>${fmt(r[c])}</td>`).join('')}</tr>`).join('')}</table></body></html>`}
 
 /* ===== 5. Ask flow, history, pinboard ===== */
 $('#f').onsubmit=async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;$('#q').value='';$('.empty')?.remove();
- const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="q">${esc(q)}</div><div class="body"><div class="sk" style="width:80%"></div><div class="sk"></div><div class="sk" style="height:180px"></div></div>`;$('#thread').prepend(c);$('#go').disabled=true;
- try{const body={question:q};if($('#fu').checked&&S.last){body.prev_question=S.last.question;body.prev_sql=S.last.sql}
+ const useFu=$('#fu').checked&&!!S.last;
+ const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="q"><span>${esc(q)}</span>${useFu?'<span class="qtag">Follow-up</span>':''}</div><div class="body"><div class="sk" style="width:80%"></div><div class="sk"></div><div class="sk" style="height:180px"></div></div>`;$('#thread').prepend(c);$('#go').disabled=true;
+ try{const body={question:q};if(useFu){body.prev_question=S.last.question;body.prev_sql=S.last.sql;body.recent_turns=S.turns.slice(-3)}
   const d=await api('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  S.last=d;mount(c,d);S.hist.unshift({d,t:new Date()});renderHist()}catch(err){c.remove();banner(err.message)}
- $('#go').disabled=false};
+  S.last=d;S.turns.push({q:d.question,sql:d.sql});mount(c,d,null,useFu);S.hist.unshift({d,t:new Date()});renderHist()}catch(err){c.remove();banner(err.message)}
+ $('#go').disabled=false;$('#q').focus()};
 function renderHist(){$('#hist').innerHTML=S.hist.map((h,i)=>`<div class="hist" data-i="${i}"><b>${esc(h.d.question.slice(0,60))}</b><small><span>${h.t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} | ${h.d.latency}s | ${h.d.cached?'cache':'live'}</span><button class="pin" data-p="${i}">Pin</button></small></div>`).join('');
- $('#hist').querySelectorAll('.hist').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;if(e.target.dataset.p!=null){pinIt(S.hist[i].d,{type:S.hist[i].d.chart,sort:'none',n:0})}else{S.last=S.hist[i].d;const c=document.createElement('div');c.className='card';$('#thread').prepend(c);mount(c,S.hist[i].d)}})}
-function renderPins(){const g=$('#pins');if(!S.pins.length){g.innerHTML='<div class="empty"><h1>Your dashboard is empty</h1><p>Use "Pin to Dashboard" on any answer to build a multi-widget view.</p></div>';return}
- g.innerHTML='';S.pins.forEach((p,i)=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="q"><span>${esc(p.d.question)}</span><button class="icon" data-r="${i}">Remove</button></div><div class="body"><p class="sum" style="font-size:14px">${esc(p.d.summary)}</p><div class="ch"></div></div>`;g.append(c);draw(c.querySelector('.ch'),p.d,p.st);
-  c.querySelector('[data-r]').onclick=async()=>{try{await api('/api/pins/'+p.id,{method:'DELETE'});S.pins.splice(i,1);$('#t2').textContent=`Dashboard (${S.pins.length})`;renderPins()}catch(e){banner(e.message)}}})}
+ $('#hist').querySelectorAll('.hist').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;if(e.target.dataset.p!=null){e.stopPropagation();pinIt(S.hist[i].d,{type:S.hist[i].d.chart,sort:'none',n:0})}else{$('.empty')?.remove();S.last=S.hist[i].d;const c=document.createElement('div');c.className='card';$('#thread').prepend(c);mount(c,S.hist[i].d)}})}
+function renderPins(){
+ const bar=$('#dbar'),g=$('#pins');
+ if(!S.pins.length){bar.innerHTML='';g.innerHTML='<div class="empty"><h1>Your dashboard is empty</h1><p>Use "Pin to Dashboard" on any answer to build a multi-widget view.</p></div>';return}
+ bar.innerHTML=`<span class="mut" style="margin:0">${S.pins.length} pinned widget${S.pins.length>1?'s':''}</span><div class="act"><button id="printdash">Print / Save PDF</button></div>`;
+ $('#printdash').onclick=()=>window.print();
+ g.innerHTML='';
+ S.pins.forEach((p,i)=>{
+  const st=p.st||{type:p.d.chart||'bar',sort:'none',n:0};
+  const c=document.createElement('div');c.className='card';
+  c.innerHTML=`<div class="q"><span>${esc(p.d.question)}</span><div class="qacts"><span class="qtag">${esc((st.type||'bar').toUpperCase())}</span><button class="icon" data-r="${i}">Remove</button></div></div>
+   <div class="body"><p class="sum" style="font-size:14px">${esc(p.d.summary)}</p><div class="ch"></div>
+   <div class="wfoot"><span>${p.d.rows.length} rows${st.n>0?' · Top '+st.n:''}${st.sort&&st.sort!='none'?' · '+st.sort:''}</span><button data-open="${i}">Open in Analysis</button></div></div>`;
+  g.append(c);
+  draw(c.querySelector('.ch'),p.d,st,true);
+  c.querySelector('[data-open]').onclick=()=>{
+   switchTab(true);$('.empty')?.remove();
+   const ac=document.createElement('div');ac.className='card';$('#thread').prepend(ac);
+   mount(ac,p.d,{...st});S.last=p.d;
+  };
+  c.querySelector('[data-r]').onclick=async()=>{try{await api('/api/pins/'+p.id,{method:'DELETE'});S.pins.splice(i,1);$('#t2').textContent=`Dashboard (${S.pins.length})`;renderPins()}catch(e){banner(e.message)}};
+ });
+}
 
 /* ===== 6. Auth, roles, admin ===== */
 let signup=false;const JH={'Content-Type':'application/json'};
@@ -195,10 +298,18 @@ $('#lpass').onkeydown=e=>{if(e.key=='Enter')$('#lgo').click()};
 $('#lguest').onclick=()=>enter('/api/auth/guest');
 $('#logout').onclick=()=>{localStorage.removeItem('qf_token');location.reload()};
 async function pinIt(d,st){try{const r=await api('/api/pins',{method:'POST',headers:JH,body:JSON.stringify({d,st})});S.pins.push({id:r.id,d,st});$('#t2').textContent=`Dashboard (${S.pins.length})`;banner('Pinned to Dashboard',1)}catch(e){banner(e.message)}}
-$('#adminbtn').onclick=async()=>{$('#admin').style.display='flex';try{const [s,u]=await Promise.all([api('/api/admin/stats'),api('/api/admin/users')]);
+function renderAdminTable(){
+ const q=($('#asearch')?.value||'').trim().toLowerCase();
+ const list=S.adminUsers.filter(x=>!q||x.email.toLowerCase().includes(q)||x.role.toLowerCase().includes(q));
+ $('#atbl').innerHTML='<thead><tr><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody>'+
+  (list.length?list.map(x=>`<tr><td>${esc(x.email)}</td><td>${x.role=='admin'?'<b>admin</b>':`<select data-u="${x.id}"><option ${x.role=='analyst'?'selected':''}>analyst</option><option ${x.role=='viewer'?'selected':''}>viewer</option></select>`}</td><td>${esc(x.created.slice(0,10))}</td></tr>`).join('')
+  :'<tr><td colspan="3" class="mut">No matching users.</td></tr>')+'</tbody>';
+ $('#atbl').querySelectorAll('select').forEach(sel=>sel.onchange=async()=>{try{await api('/api/admin/role',{method:'POST',headers:JH,body:JSON.stringify({user_id:+sel.dataset.u,role:sel.value})});const item=S.adminUsers.find(u=>u.id==+sel.dataset.u);if(item)item.role=sel.value;banner('Role updated',1)}catch(e){banner(e.message)}});
+}
+$('#asearch').oninput=renderAdminTable;
+$('#adminbtn').onclick=async()=>{$('#admin').style.display='flex';$('#asearch').value='';try{const [s,u]=await Promise.all([api('/api/admin/stats'),api('/api/admin/users')]);
  $('#astats').innerHTML=[['Users',s.users],['Active databases',s.active_dbs],['Queries run',s.queries],['Guest sessions',s.guests]].map(([n,v])=>`<div class="kpi"><small>${n}</small><div>${v}</div></div>`).join('');
- $('#atbl').innerHTML='<thead><tr><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody>'+u.map(x=>`<tr><td>${esc(x.email)}</td><td>${x.role=='admin'?'admin':`<select data-u="${x.id}"><option ${x.role=='analyst'?'selected':''}>analyst</option><option ${x.role=='viewer'?'selected':''}>viewer</option></select>`}</td><td>${esc(x.created.slice(0,10))}</td></tr>`).join('')+'</tbody>';
- $('#atbl').querySelectorAll('select').forEach(sel=>sel.onchange=async()=>{try{await api('/api/admin/role',{method:'POST',headers:JH,body:JSON.stringify({user_id:+sel.dataset.u,role:sel.value})});banner('Role updated',1)}catch(e){banner(e.message)}})}catch(e){banner(e.message)}};
+ S.adminUsers=u;renderAdminTable()}catch(e){banner(e.message)}};
 $('#aclose').onclick=()=>$('#admin').style.display='none';
 
 /* ===== 7. Boot: check login, apply role, load saved data ===== */

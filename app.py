@@ -1,5 +1,5 @@
 """QueryFlow BI - FastAPI backend with login, roles and per-user databases.
-Sections: 1 Setup | 2 Accounts & storage | 3 Data helpers | 4 Gemini + SQL safety | 5 Auto-clean | 6 Routes | 7 Run
+Sections: 1 Setup | 2 Accounts & storage | 3 Data helpers | 4 Gemini + SQL safety | 5 Data cleaning | 6 Routes | 7 Run
 """
 import os, re, io, time, json, hmac, uuid, hashlib, secrets, threading, webbrowser
 from contextlib import contextmanager
@@ -16,7 +16,8 @@ from dotenv import load_dotenv
 
 # ---------- 1. Setup ----------
 load_dotenv()
-KEY, MODEL = os.getenv("GEMINI_API_KEY", ""), os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+KEY = os.getenv("GEMINI_API_KEY", "").strip()
+MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_ID", "").strip(), os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
 GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()     # optional; auto-detected when empty
 BASE = Path(__file__).parent
@@ -59,8 +60,9 @@ def check_pw(pw, stored):
 def make_token(sub, hours): return jwt.encode({"sub": sub, "exp": datetime.now(timezone.utc) + timedelta(hours=hours)}, SECRET, algorithm="HS256")
 
 class Ctx:
-    """Who is calling: owner id, role, and which DuckDB file they may use."""
-    def __init__(s, owner, role, email, guest, path): s.owner, s.role, s.email, s.guest, s.path = owner, role, email, guest, path
+    """Who is calling: owner id, role, uid, and which DuckDB file they may use."""
+    def __init__(s, owner, role, email, guest, path, uid=None):
+        s.owner, s.role, s.email, s.guest, s.path, s.uid = owner, role, email, guest, path, uid
     @contextmanager
     def con(s):
         # external access off = SQL cannot read server files; viewers get a read-only connection
@@ -76,11 +78,13 @@ def get_ctx(authorization: str = Header(None)) -> Ctx:
     if not authorization or not authorization.startswith("Bearer "): raise HTTPException(401, "Please log in.")
     try: sub = jwt.decode(authorization[7:], SECRET, algorithms=["HS256"])["sub"]
     except jwt.PyJWTError: raise HTTPException(401, "Session expired. Please log in again.")
-    if sub.startswith("g:") and re.fullmatch(r"[0-9a-f]{32}", sub[2:]): return Ctx(sub, "analyst", None, True, DATA / "guests" / f"{sub[2:]}.duckdb")
+    if sub.startswith("g:") and re.fullmatch(r"[0-9a-f]{32}", sub[2:]):
+        return Ctx(sub, "analyst", None, True, DATA / "guests" / f"{sub[2:]}.duckdb", uid=None)
     if not sub.startswith("u:"): raise HTTPException(401, "Please log in again.")
-    with engine.begin() as c: u = c.execute(select(users).where(users.c.id == int(sub[2:]))).first()
+    uid = int(sub[2:])
+    with engine.begin() as c: u = c.execute(select(users).where(users.c.id == uid)).first()
     if not u: raise HTTPException(401, "Account not found. Please log in again.")
-    return Ctx(sub, u.role, u.email, False, SHARED_DB if u.role == "viewer" else DATA / "users" / f"{u.id}.duckdb")
+    return Ctx(sub, u.role, u.email, False, SHARED_DB if u.role == "viewer" else DATA / "users" / f"{u.id}.duckdb", uid=u.id)
 
 def save_item(owner, kind, payload):
     with engine.begin() as c:
@@ -110,8 +114,29 @@ def clean_name(s):
     s = re.sub(r"\W+", "_", str(s)).strip("_").lower() or "col"
     return "t_" + s if s[0].isdigit() else s
 
+def parse_csv_bytes(raw: bytes) -> pd.DataFrame:
+    """Read CSV bytes safely with UTF-8 first and common fallbacks if needed."""
+    for enc in ("utf-8-sig", "utf-8", "cp1252", "latin1"):
+        try:
+            df = pd.read_csv(io.BytesIO(raw), encoding=enc)
+            if df is not None and not df.empty:
+                return df
+        except UnicodeDecodeError:
+            continue
+    return pd.read_csv(io.BytesIO(raw))
+
 def add_table(con, owner, name, df):
-    df = df.copy(); df.columns = [clean_name(c) for c in df.columns]
+    if df is None or df.empty or len(df.columns) == 0:
+        raise ValueError("Uploaded dataset has no rows or columns.")
+    df = df.copy()
+    seen = {}
+    cols = []
+    for raw_col in df.columns:
+        base_col = clean_name(raw_col)
+        cnt = seen.get(base_col, 0) + 1
+        seen[base_col] = cnt
+        cols.append(base_col if cnt == 1 else f"{base_col}_{cnt}")
+    df.columns = cols
     con.register("_tmp", df); con.execute(f'CREATE OR REPLACE TABLE "{name}" AS SELECT * FROM _tmp'); con.unregister("_tmp")
     ver[owner] = ver.get(owner, 0) + 1                               # new data version = old cached answers are not reused
 
@@ -120,7 +145,7 @@ def num(v):
     except Exception: return None
 
 def tables(con):
-    """Health profile per table using DuckDB SUMMARIZE: type, null %, min, max, mean, median, distinct."""
+    """Health profile + sample preview per table using DuckDB SUMMARIZE."""
     out = []
     for (t,) in con.execute("SHOW TABLES").fetchall():
         rows = con.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0]
@@ -133,7 +158,9 @@ def tables(con):
                          "min": None if r["min"] is None else str(r["min"]), "max": None if r["max"] is None else str(r["max"]),
                          "mean": num(r["avg"]) if numeric else None, "median": num(con.execute(f'SELECT median("{r["column_name"]}") FROM "{t}"').fetchone()[0]) if numeric else None,
                          "distinct": int(r["approx_unique"])})
-        out.append({"name": t, "rows": rows, "duplicates": rows - uniq, "columns": cols})
+        preview_df = con.execute(f'SELECT * FROM "{t}" LIMIT 10').df()
+        preview = json.loads(preview_df.to_json(orient="records", date_format="iso"))
+        out.append({"name": t, "rows": rows, "column_count": len(cols), "duplicates": rows - uniq, "columns": cols, "preview": preview})
     return out
 
 def schema_text(con):
@@ -162,19 +189,51 @@ def ensure_shared():
         c = duckdb.connect(str(SHARED_DB)); build_demo(c, "shared"); c.close()
 
 # ---------- 4. Gemini + SQL safety ----------
+def _gemini_post(url: str, body: dict) -> dict:
+    """Send a single Gemini request with bounded retries on transient 429/503/network errors."""
+    delays = (1.5, 3.5, 7.0)
+    last_err = "The AI service is temporarily busy. Please try again."
+    with httpx.Client(timeout=65.0) as client:
+        for attempt, wait in enumerate((*delays, None), start=1):
+            try:
+                r = client.post(url, json=body)
+                if r.status_code in (429, 500, 502, 503, 504):
+                    last_err = (
+                        f"AI server temporarily busy ({r.status_code}). "
+                        "Please try again in a few moments."
+                    )
+                    if wait is not None:
+                        time.sleep(wait + secrets.randbelow(400) / 1000.0)
+                        continue
+                    raise HTTPException(503, last_err)
+                if r.status_code != 200:
+                    raise HTTPException(502, f"AI service error ({r.status_code}). Check your API key or model name, then try again.")
+                data = r.json()
+                candidates = data.get("candidates") or []
+                parts = (((candidates[0] if candidates else {}).get("content") or {}).get("parts") or [])
+                text = parts[0].get("text", "") if parts else ""
+                if not text:
+                    raise HTTPException(502, "AI returned an empty response. Please try again.")
+                return json.loads(text)
+            except HTTPException:
+                raise
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                last_err = "Connection to the AI service timed out or was interrupted. Please try again."
+                if wait is not None:
+                    time.sleep(wait + secrets.randbelow(400) / 1000.0)
+                    continue
+                raise HTTPException(504, last_err)
+
 def gemini(prompt, schema):
-    """Call Gemini with structured JSON output. 60s timeout, 2 tries on network errors."""
-    if not KEY: raise HTTPException(400, "Gemini key missing. Add GEMINI_API_KEY to the .env file and restart.")
+    """Call Gemini with structured JSON output and resilient retry on 503/429."""
+    if not KEY:
+        raise HTTPException(400, "Gemini key missing. Add GEMINI_API_KEY to the .env file and restart.")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={KEY}"
-    body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema, "temperature": 0}}
-    for i in range(2):
-        try:
-            r = httpx.post(url, json=body, timeout=60)
-            if r.status_code in (429, 503) and i == 0: time.sleep(2); continue
-            if r.status_code != 200: raise HTTPException(502, f"AI service error ({r.status_code}). Check your API key or try again.")
-            return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-        except httpx.HTTPError:
-            if i == 1: raise HTTPException(504, "The AI service timed out. Please try again.")
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema, "temperature": 0},
+    }
+    return _gemini_post(url, body)
 
 def validate(sql):
     """Guardrail: one statement, SELECT/WITH only, no write, file-reading or admin keywords."""
@@ -184,28 +243,109 @@ def validate(sql):
     if BLOCKED.search(sql): raise ValueError("Query contains a blocked keyword.")
     return sql
 
+def build_sql_prompt(sch: str, q: str, prev_question: str | None, prev_sql: str | None, recent_turns: list[dict] | None, err: str | None, last_sql: str | None) -> str:
+    p = (
+        "You are a senior DuckDB data analyst. Write ONE valid DuckDB SQL SELECT/WITH query that directly answers the user's question.\n"
+        f"Available Schema & Sample Rows:\n{sch}\n\n"
+        f"Current Question: {q}\n"
+    )
+    if prev_sql:
+        p += (
+            "\nFollow-up Context:\n"
+            f"- Previous Question: {prev_question or 'N/A'}\n"
+            f"- Previous SQL: {prev_sql}\n"
+            "If the current question is a follow-up (such as filtering, sorting, limiting top N, breaking down by another column, or changing chart/metric), "
+            "adapt or refine the previous SQL carefully. If the current question asks a completely new topic, write a fresh SQL query.\n"
+        )
+    if recent_turns:
+        formatted = "\n".join(f"  - Q: {t.get('q','')} | SQL: {t.get('sql','')}" for t in recent_turns[-3:] if t.get("q") or t.get("sql"))
+        if formatted:
+            p += f"\nRecent Session Turns:\n{formatted}\n"
+    if err:
+        p += (
+            "\nPrevious SQL Attempt Failed — Fix It:\n"
+            f"- Failed SQL: {last_sql or ''}\n"
+            f"- DuckDB / Validation Error: {err}\n"
+            "Check exact column names, types, NULL handling, and group-by expressions in the schema above.\n"
+        )
+    p += (
+        "\nSQL & Chart Rules:\n"
+        "1. Read-only SELECT or WITH query only; never modify tables or read files.\n"
+        "2. Use ONLY table and column names present in the schema above; quote identifiers if needed.\n"
+        "3. Use clear, readable column aliases without spaces or special punctuation issues.\n"
+        "4. Avoid division-by-zero (use NULLIF(denom, 0)) and handle NULLs cleanly.\n"
+        "5. Choose the best chart from [bar, line, pie, scatter, table] and set x and y to exact output column names.\n"
+    )
+    return p
+
 S = "STRING"
 SQL_SCHEMA = {"type": "OBJECT", "properties": {"sql": {"type": S}, "chart": {"type": S, "enum": ["bar", "line", "pie", "scatter", "table"]}, "x": {"type": S}, "y": {"type": S}, "title": {"type": S}}, "required": ["sql", "chart", "title"]}
 LIST_SCHEMA = lambda k: {"type": "OBJECT", "properties": {k: {"type": "ARRAY", "items": {"type": S}}}, "required": [k]}
 
-# ---------- 5. Auto-clean ----------
+# ---------- 5. Data cleaning ----------
 CURRENCY = re.compile(r"(₹|\$|€|£|rs\.?|inr|usd|,)", re.I)
 
-def auto_clean(df):
-    """Trim spaces, strip currency symbols, drop exact duplicates, standardize dates. Returns (df, log)."""
+def clean_dataframe(df: pd.DataFrame, mode: str = "auto"):
+    """Clean a DataFrame according to mode ('auto', 'trim', 'dedupe', 'drop_nulls', 'fill_zero')."""
+    df = df.copy()
     log = []
-    for c in df.select_dtypes(include=["object", "string"]).columns:
-        s = df[c].astype("string").str.strip(); df[c] = s
-        t = s.str.replace(CURRENCY, "", regex=True).str.replace(r"\s", "", regex=True)
-        n, ok = pd.to_numeric(t, errors="coerce"), s.notna().sum()
-        if ok and n.notna().sum() / ok > .9:
-            df[c] = n; log.append(f"{c}: converted text to number"); continue
-        try: d = pd.to_datetime(s, errors="coerce", format="mixed")
-        except Exception: continue
-        if ok and d.notna().sum() / ok > .9: df[c] = d.dt.normalize(); log.append(f"{c}: dates standardized (YYYY-MM-DD)")
-    before = len(df); df = df.drop_duplicates()
-    if before - len(df): log.append(f"Removed {before - len(df)} duplicate rows")
-    return df, log or ["Data was already clean"]
+    initial_rows = len(df)
+    mode = (mode or "auto").strip().lower()
+
+    if mode in ("auto", "trim"):
+        for c in df.select_dtypes(include=["object", "string"]).columns:
+            s = df[c].astype("string").str.strip()
+            df[c] = s
+        if mode == "trim":
+            log.append("Trimmed extra spaces from text columns")
+
+    if mode == "auto":
+        for c in df.select_dtypes(include=["object", "string"]).columns:
+            s = df[c].astype("string")
+            t = s.str.replace(CURRENCY, "", regex=True).str.replace(r"\s", "", regex=True)
+            n, ok = pd.to_numeric(t, errors="coerce"), s.notna().sum()
+            if ok and n.notna().sum() / ok > .9:
+                df[c] = n
+                log.append(f"{c}: converted text/currency to number")
+                continue
+            try:
+                d = pd.to_datetime(s, errors="coerce", format="mixed")
+            except Exception:
+                continue
+            if ok and d.notna().sum() / ok > .9:
+                df[c] = d.dt.normalize()
+                log.append(f"{c}: dates standardized (YYYY-MM-DD)")
+
+    if mode in ("auto", "dedupe"):
+        before = len(df)
+        df = df.drop_duplicates()
+        if before - len(df):
+            log.append(f"Removed {before - len(df)} duplicate rows")
+
+    if mode == "drop_nulls":
+        before = len(df)
+        df = df.dropna()
+        removed = before - len(df)
+        log.append(f"Dropped {removed} rows with missing values" if removed else "No rows with missing values found")
+
+    if mode == "fill_zero":
+        filled_cols = 0
+        for c in df.columns:
+            if pd.api.types.is_numeric_dtype(df[c]):
+                if df[c].isna().any():
+                    df[c] = df[c].fillna(0)
+                    filled_cols += 1
+            elif pd.api.types.is_object_dtype(df[c]) or pd.api.types.is_string_dtype(df[c]):
+                if df[c].isna().any():
+                    df[c] = df[c].fillna("Unknown")
+                    filled_cols += 1
+        log.append(f"Filled missing values across {filled_cols} columns" if filled_cols else "No missing values to fill")
+
+    return df, (log or ["Data was already clean"]), initial_rows, len(df)
+
+def auto_clean(df):
+    df, log, _, _ = clean_dataframe(df, "auto")
+    return df, log
 
 # ---------- 6. Routes ----------
 class Cred(BaseModel): email: str; password: str
@@ -213,7 +353,10 @@ class Ask(BaseModel):
     question: str
     prev_question: str | None = None     # follow-up context
     prev_sql: str | None = None
-class Name(BaseModel): name: str
+    recent_turns: list[dict] | None = None
+class Name(BaseModel):
+    name: str
+    mode: str = "auto"
 class Explain(BaseModel): sql: str; question: str = ""
 class Pin(BaseModel): d: dict; st: dict
 class RoleChange(BaseModel): user_id: int; role: str
@@ -302,22 +445,58 @@ def google_callback(request: Request, code: str = None, state: str = None, error
 def get_tables(ctx: Ctx = Depends(get_ctx)):
     with ctx.con() as con: return tables(con)
 
+@app.get("/api/preview/{table_name}")
+def preview_table(table_name: str, limit: int = 25, ctx: Ctx = Depends(get_ctx)):
+    safe_name = clean_name(table_name)
+    safe_limit = max(1, min(int(limit), 200))
+    with ctx.con() as con:
+        existing = [t for (t,) in con.execute("SHOW TABLES").fetchall()]
+        if safe_name not in existing:
+            raise HTTPException(404, "Table not found.")
+        total_rows = con.execute(f'SELECT count(*) FROM "{safe_name}"').fetchone()[0]
+        df = con.execute(f'SELECT * FROM "{safe_name}" LIMIT {safe_limit}').df()
+        return {
+            "table": safe_name,
+            "total_rows": total_rows,
+            "returned_rows": len(df),
+            "columns": list(df.columns),
+            "rows": json.loads(df.to_json(orient="records", date_format="iso")),
+        }
+
 @app.post("/api/upload")
 async def upload(files: list[UploadFile] = File(...), ctx: Ctx = Depends(get_ctx)):
     ctx.need_write()
+    if not files:
+        raise HTTPException(400, "Select at least one CSV or Excel file to upload.")
+    loaded_names = []
     with ctx.con() as con:
         for f in files:
-            raw, ext, stem = await f.read(), Path(f.filename).suffix.lower(), Path(f.filename).stem
-            if len(raw) > 25_000_000: raise HTTPException(400, f"{f.filename}: file is larger than 25 MB.")
+            raw, ext, stem = await f.read(), Path(f.filename or "").suffix.lower(), Path(f.filename or "dataset").stem
+            if not raw:
+                raise HTTPException(400, f"{f.filename}: file is empty.")
+            if len(raw) > 25_000_000:
+                raise HTTPException(400, f"{f.filename}: file is larger than 25 MB.")
             try:
-                if ext == ".csv": add_table(con, ctx.owner, clean_name(stem), pd.read_csv(io.BytesIO(raw)))
+                if ext == ".csv":
+                    tname = clean_name(stem)
+                    add_table(con, ctx.owner, tname, parse_csv_bytes(raw))
+                    loaded_names.append(tname)
                 elif ext in (".xlsx", ".xls"):
                     sheets = pd.read_excel(io.BytesIO(raw), sheet_name=None)
-                    for sh, df in sheets.items(): add_table(con, ctx.owner, clean_name(f"{stem}_{sh}" if len(sheets) > 1 else stem), df)
-                else: raise HTTPException(400, f"{f.filename}: please upload CSV or Excel files.")
-            except HTTPException: raise
-            except Exception: raise HTTPException(400, f"{f.filename}: could not read this file. Check that it is a valid table.")
-        return tables(con)
+                    valid_sheets = {sh: df for sh, df in sheets.items() if df is not None and not df.empty and len(df.columns) > 0}
+                    if not valid_sheets:
+                        raise HTTPException(400, f"{f.filename}: no non-empty sheets found in Excel file.")
+                    for sh, df in valid_sheets.items():
+                        tname = clean_name(f"{stem}_{sh}" if len(sheets) > 1 else stem)
+                        add_table(con, ctx.owner, tname, df)
+                        loaded_names.append(tname)
+                else:
+                    raise HTTPException(400, f"{f.filename}: please upload CSV or Excel files.")
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(400, f"{f.filename}: could not read this file. Check that it is a valid table.")
+        return {"uploaded": loaded_names, "tables": tables(con)}
 
 @app.post("/api/demo")
 def demo(ctx: Ctx = Depends(get_ctx)):
@@ -334,13 +513,24 @@ def reset(ctx: Ctx = Depends(get_ctx)):
 
 @app.post("/api/clean")
 def clean_table(b: Name, ctx: Ctx = Depends(get_ctx)):
-    """One-click Auto-Clean for a table."""
+    """Clean a table using auto-clean or a selected cleaning mode."""
     ctx.need_write()
+    safe_name = clean_name(b.name)
     with ctx.con() as con:
-        try: df = con.execute(f'SELECT * FROM "{b.name}"').df()
-        except Exception: raise HTTPException(404, "Table not found.")
-        df, log = auto_clean(df); add_table(con, ctx.owner, b.name, df)
-        return {"log": log, "tables": tables(con)}
+        existing = [t for (t,) in con.execute("SHOW TABLES").fetchall()]
+        if safe_name not in existing:
+            raise HTTPException(404, "Table not found.")
+        df = con.execute(f'SELECT * FROM "{safe_name}"').df()
+        cleaned_df, log, before_rows, after_rows = clean_dataframe(df, b.mode)
+        add_table(con, ctx.owner, safe_name, cleaned_df)
+        return {
+            "table": safe_name,
+            "mode": (b.mode or "auto").strip().lower(),
+            "before_rows": before_rows,
+            "after_rows": after_rows,
+            "log": log,
+            "tables": tables(con),
+        }
 
 @app.post("/api/suggest")
 def suggest(ctx: Ctx = Depends(get_ctx)):
@@ -363,32 +553,61 @@ def explain(b: Explain, ctx: Ctx = Depends(get_ctx)):
 @app.post("/api/ask")
 def ask(a: Ask, ctx: Ctx = Depends(get_ctx)):
     t0, q = time.time(), a.question.strip()
+    if not q:
+        raise HTTPException(400, "Please enter a question.")
     with ctx.con() as con:
-        if not con.execute("SHOW TABLES").fetchall(): raise HTTPException(400, "Upload a dataset or load the demo data first.")
-        sch = schema_text(con); pc = f"{a.prev_question}|{a.prev_sql}" if a.prev_sql else ""
+        if not con.execute("SHOW TABLES").fetchall():
+            raise HTTPException(400, "Upload a dataset or load the demo data first.")
+        sch = schema_text(con)
+        pc = f"{a.prev_question or ''}|{a.prev_sql or ''}" if (a.prev_sql or a.prev_question) else ""
         ck = hashlib.md5(f"{ctx.owner}|{ver.get(ctx.owner, 0)}|{sch}|{q}|{pc}".encode()).hexdigest()
-        if ck in cache: res = {**cache[ck], "cached": True, "latency": round(time.time() - t0, 3)}
+        if ck in cache:
+            res = {**cache[ck], "cached": True, "latency": round(time.time() - t0, 3)}
         else:
             err = last = plan = df = None
+            attempts = 0
             for attempts in range(1, 4):                      # self-correction loop: up to 3 tries
-                p = f"You are a senior data analyst. Write ONE DuckDB SQL SELECT query.\nSchema:\n{sch}\n\nQuestion: {q}\n"
-                if a.prev_sql: p += f"\nPrevious question: {a.prev_question}\nPrevious SQL: {a.prev_sql}\nIf the new question is a follow-up (filter, break down, change), modify the previous SQL. Otherwise ignore it.\n"
-                if err: p += f"\nYour last query failed.\nQuery: {last}\nError: {err}\nFix it.\n"
-                p += "\nRules: read-only; only the tables/columns above; readable column aliases; pick the best chart (bar/line/pie/scatter/table) and set x and y to result column names."
-                plan = gemini(p, SQL_SCHEMA); last = plan["sql"]
-                try: sql = validate(last); df = con.execute(f"SELECT * FROM ({sql}) LIMIT 1000").df(); break
-                except Exception as e: err, df = str(e), None
-            if df is None: raise HTTPException(422, "I could not build a valid query for this question. Try rephrasing it.")
-            cols = list(df.columns); nums = [c for c in cols if pd.api.types.is_numeric_dtype(df[c])]
-            x = plan.get("x") if plan.get("x") in cols else cols[0]
-            y = plan.get("y") if plan.get("y") in cols else next((c for c in nums if c != x), None)
-            chart = plan["chart"] if y and len(df) > 1 else "table"
-            summ = gemini(f"Question: {q}\nResult (first 20 rows): {df.head(20).to_json(orient='records', date_format='iso')}\nTotal rows: {len(df)}.\nWrite a 2 sentence business takeaway. Use ONLY numbers shown.", {"type": "OBJECT", "properties": {"summary": {"type": S}}, "required": ["summary"]})["summary"]
-            res = {"question": q, "sql": sql, "columns": cols, "rows": json.loads(df.to_json(orient="records", date_format="iso")), "chart": chart, "x": x, "y": y,
-                   "title": plan["title"], "summary": summ, "attempts": attempts, "latency": round(time.time() - t0, 2), "cached": False}
+                p = build_sql_prompt(sch, q, a.prev_question, a.prev_sql, a.recent_turns, err, last)
+                plan = gemini(p, SQL_SCHEMA)
+                last = (plan.get("sql") or "").strip()
+                try:
+                    sql = validate(last)
+                    df = con.execute(f"SELECT * FROM ({sql}) LIMIT 1000").df()
+                    err = None
+                    break
+                except Exception as e:
+                    err, df = str(e), None
+            if df is None:
+                raise HTTPException(422, f"Could not generate a valid SQL query after {attempts} attempts. Try rephrasing or simplifying your question.")
+            cols = list(df.columns)
+            nums = [c for c in cols if pd.api.types.is_numeric_dtype(df[c])]
+            x = plan.get("x") if plan.get("x") in cols else (cols[0] if cols else None)
+            y = plan.get("y") if (plan.get("y") in cols and plan.get("y") != x) else next((c for c in nums if c != x), None)
+            raw_chart = plan.get("chart") or ("table" if not y or len(df) <= 1 else "bar")
+            chart = raw_chart if (y and len(df) > 1) or raw_chart == "scatter" else "table"
+            title = (plan.get("title") or q).strip()
+            summ = gemini(
+                f"Question: {q}\nResult (first 20 rows): {df.head(20).to_json(orient='records', date_format='iso')}\nTotal rows: {len(df)}.\nWrite a concise 2-sentence business takeaway. Use ONLY numbers shown in the result.",
+                {"type": "OBJECT", "properties": {"summary": {"type": S}}, "required": ["summary"]},
+            )["summary"]
+            res = {
+                "question": q,
+                "sql": sql,
+                "columns": cols,
+                "rows": json.loads(df.to_json(orient="records", date_format="iso")),
+                "chart": chart,
+                "x": x,
+                "y": y,
+                "title": title,
+                "summary": summ,
+                "attempts": attempts,
+                "latency": round(time.time() - t0, 2),
+                "cached": False,
+            }
             cache[ck] = res
     save_item(ctx.owner, "hist", res)                         # per-user query history
-    with engine.begin() as c: c.execute(insert(queries).values(owner=ctx.owner, created_at=now(), latency=res["latency"], cached=res["cached"]))
+    with engine.begin() as c:
+        c.execute(insert(queries).values(owner=ctx.owner, created_at=now(), latency=res["latency"], cached=res["cached"]))
     return res
 
 # --- saved history and pinned dashboard (per user) ---
@@ -424,6 +643,8 @@ def admin_users(ctx: Ctx = Depends(get_ctx)):
 def admin_role(b: RoleChange, ctx: Ctx = Depends(get_ctx)):
     ctx.need_admin()
     if b.role not in ("analyst", "viewer"): raise HTTPException(400, "Role must be analyst or viewer.")
+    if ctx.uid is not None and b.user_id == ctx.uid:
+        raise HTTPException(400, "You cannot change your own admin role.")
     with engine.begin() as c:
         u = c.execute(select(users).where(users.c.id == b.user_id)).first()
         if not u: raise HTTPException(404, "User not found.")
